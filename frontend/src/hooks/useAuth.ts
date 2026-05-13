@@ -1,9 +1,10 @@
 import { useAuthStore } from '../store/authStore'
+import { useCartStore } from '../store/cartStore'
 import { authApi } from '../api/auth'
 import type { LoginRequest, RegisterRequest } from '../types/auth'
 
 export function useAuth() {
-  const { user, accessToken, setAuth, clearAuth } = useAuthStore()
+  const { user, accessToken, setAuth, setProfile, clearAuth } = useAuthStore()
 
   const login = async (data: LoginRequest) => {
     const response = await authApi.login(data)
@@ -14,6 +15,17 @@ export function useAuth() {
       created_at: '',
     }
     setAuth(userInfo, response.access_token, response.refresh_token)
+    try {
+      const profile = await authApi.getProfile()
+      setProfile(profile)
+    } catch {
+      // profile fetch is non-critical
+    }
+    try {
+      await useCartStore.getState().syncWithDB()
+    } catch {
+      // cart sync is non-critical
+    }
     return response
   }
 
@@ -24,6 +36,12 @@ export function useAuth() {
       password: data.password,
     })
     setAuth(newUser, loginResponse.access_token, loginResponse.refresh_token)
+    try {
+      const profile = await authApi.getProfile()
+      setProfile(profile)
+    } catch {
+      // profile fetch is non-critical
+    }
     return newUser
   }
 
@@ -32,6 +50,7 @@ export function useAuth() {
       await authApi.logout()
     } finally {
       clearAuth()
+      useCartStore.getState().clearCart()
     }
   }
 

@@ -1,5 +1,12 @@
 import { apiClient } from './client'
-import type { Merchant, MerchantLoginRequest, MerchantRegisterRequest, MerchantTokenResponse } from '../types/auth'
+import type {
+  Merchant,
+  MerchantLoginRequest,
+  MerchantRegisterRequest,
+  MerchantTokenResponse,
+  MerchantProfile,
+  UpdateMerchantProfileRequest,
+} from '../types/auth'
 
 export const authApi = {
   register: async (data: MerchantRegisterRequest): Promise<Merchant> => {
@@ -14,5 +21,15 @@ export const authApi = {
 
   logout: async (): Promise<void> => {
     await apiClient.post('/api/merchant/auth/logout')
+  },
+
+  getProfile: async (): Promise<MerchantProfile> => {
+    const res = await apiClient.get<MerchantProfile>('/api/merchant/auth/profile')
+    return res.data
+  },
+
+  updateProfile: async (data: UpdateMerchantProfileRequest): Promise<MerchantProfile> => {
+    const res = await apiClient.put<MerchantProfile>('/api/merchant/auth/profile', data)
+    return res.data
   },
 }

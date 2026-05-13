@@ -1,23 +1,24 @@
 import { apiClient } from './client'
-import type { PaymentIntent, PaymentConfirmResponse, Payment } from '../types/payment'
+import type {
+  CreatePaymentRequest,
+  PaymentResponse,
+  ConfirmPaymentRequest,
+  ConfirmPaymentResponse,
+} from '../types/payment'
 
 export const paymentsApi = {
-  createIntent: async (order_id: string): Promise<PaymentIntent> => {
-    const response = await apiClient.post<PaymentIntent>('/api/payments/create-intent', {
-      order_id,
-    })
+  createPayment: async (data: CreatePaymentRequest): Promise<PaymentResponse> => {
+    const response = await apiClient.post<PaymentResponse>('/api/payments/create', data)
     return response.data
   },
 
-  confirmPayment: async (payment_intent_id: string): Promise<PaymentConfirmResponse> => {
-    const response = await apiClient.post<PaymentConfirmResponse>('/api/payments/confirm', {
-      payment_intent_id,
-    })
+  confirmPayment: async (data: ConfirmPaymentRequest): Promise<ConfirmPaymentResponse> => {
+    const response = await apiClient.post<ConfirmPaymentResponse>('/api/payments/confirm', data)
     return response.data
   },
 
-  getPayment: async (order_id: string): Promise<Payment> => {
-    const response = await apiClient.get<Payment>(`/api/payments/${order_id}`)
+  getPayment: async (order_id: string): Promise<PaymentResponse> => {
+    const response = await apiClient.get<PaymentResponse>(`/api/payments/${order_id}`)
     return response.data
   },
 }

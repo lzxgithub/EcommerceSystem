@@ -43,3 +43,22 @@ class MerchantTokenResponse(BaseModel):
     refresh_token: str
     token_type: str
     expires_in: int
+
+
+class MerchantProfileResponse(BaseModel):
+    id: UUID
+    email: str
+    shop_name: str
+    contact_name: str | None
+    contact_phone: str | None
+    contact_address: str | None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class UpdateMerchantProfileRequest(BaseModel):
+    shop_name: str | None = None
+    contact_name: str | None = None
+    contact_phone: str | None = None
+    contact_address: str | None = None

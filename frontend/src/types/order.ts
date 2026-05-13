@@ -9,10 +9,9 @@ export interface ShippingAddress {
 export interface OrderItem {
   id: string
   product_id: string
-  product_name: string
+  product_name: string | null
   quantity: number
   unit_price: number
-  subtotal: number
 }
 
 export interface Order {
@@ -23,7 +22,6 @@ export interface Order {
   shipping_address: ShippingAddress
   payment?: {
     status: string
-    stripe_payment_intent_id: string
   }
   created_at: string
   paid_at: string | null

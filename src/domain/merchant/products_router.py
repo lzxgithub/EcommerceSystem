@@ -39,9 +39,11 @@ class ProductUpdateRequest(BaseModel):
 async def create_product(
     data: ProductCreateRequest,
     db: AsyncSession = Depends(get_db),
-    _: tuple[Merchant, dict] = Depends(get_current_merchant),
+    current_merchant: tuple[Merchant, dict] = Depends(get_current_merchant),
 ):
+    merchant, _ = current_merchant
     product = Product(
+        merchant_id=merchant.id,
         name=data.name,
         description=data.description,
         price=data.price,
@@ -62,9 +64,10 @@ async def list_products(
     q: str | None = Query(default=None),
     category: str | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
-    _: tuple[Merchant, dict] = Depends(get_current_merchant),
+    current_merchant: tuple[Merchant, dict] = Depends(get_current_merchant),
 ):
-    query = select(Product)
+    merchant, _ = current_merchant
+    query = select(Product).where(Product.merchant_id == merchant.id)
 
     if q:
         pattern = f"%{q}%"
@@ -97,9 +100,12 @@ async def list_products(
 async def get_product(
     product_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    _: tuple[Merchant, dict] = Depends(get_current_merchant),
+    current_merchant: tuple[Merchant, dict] = Depends(get_current_merchant),
 ):
-    product = await db.scalar(select(Product).where(Product.id == product_id))
+    merchant, _ = current_merchant
+    product = await db.scalar(
+        select(Product).where(Product.id == product_id, Product.merchant_id == merchant.id)
+    )
     if not product:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -113,9 +119,12 @@ async def update_product(
     product_id: uuid.UUID,
     data: ProductUpdateRequest,
     db: AsyncSession = Depends(get_db),
-    _: tuple[Merchant, dict] = Depends(get_current_merchant),
+    current_merchant: tuple[Merchant, dict] = Depends(get_current_merchant),
 ):
-    product = await db.scalar(select(Product).where(Product.id == product_id))
+    merchant, _ = current_merchant
+    product = await db.scalar(
+        select(Product).where(Product.id == product_id, Product.merchant_id == merchant.id)
+    )
     if not product:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -147,9 +156,12 @@ async def update_product(
 async def deactivate_product(
     product_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    _: tuple[Merchant, dict] = Depends(get_current_merchant),
+    current_merchant: tuple[Merchant, dict] = Depends(get_current_merchant),
 ):
-    product = await db.scalar(select(Product).where(Product.id == product_id))
+    merchant, _ = current_merchant
+    product = await db.scalar(
+        select(Product).where(Product.id == product_id, Product.merchant_id == merchant.id)
+    )
     if not product:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -5,32 +5,16 @@ from decimal import Decimal
 from pydantic import BaseModel
 
 
-class CreatePaymentIntentRequest(BaseModel):
+class CreatePaymentRequest(BaseModel):
     order_id: uuid.UUID
-    currency: str = "usd"
+    payment_method: str  # "wechat" | "alipay" | "bank_card"
 
 
-class PaymentIntentResponse(BaseModel):
-    payment_intent_id: str
-    client_secret: str
-    amount: Decimal
-    currency: str
-
-
-class ConfirmPaymentRequest(BaseModel):
-    payment_intent_id: str
-
-
-class ConfirmPaymentResponse(BaseModel):
-    status: str
-    order_id: uuid.UUID
-    paid_at: datetime
-
-
-class PaymentStatusResponse(BaseModel):
+class PaymentResponse(BaseModel):
     id: uuid.UUID
     order_id: uuid.UUID
-    stripe_payment_intent_id: str
+    payment_method: str
+    mock_transaction_id: str
     amount: Decimal
     status: str
     created_at: datetime
@@ -38,5 +22,11 @@ class PaymentStatusResponse(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class WebhookResponse(BaseModel):
-    received: bool
+class ConfirmPaymentRequest(BaseModel):
+    payment_id: uuid.UUID
+
+
+class ConfirmPaymentResponse(BaseModel):
+    status: str
+    order_id: uuid.UUID
+    paid_at: datetime

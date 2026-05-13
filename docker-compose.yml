@@ -47,11 +47,27 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "5173:5173"
+      - "3000:3000"
+    environment:
+      VITE_API_BASE_URL: http://backend:8000
     depends_on:
       - backend
     volumes:
       - ./frontend:/app
+      - /app/node_modules
+
+  merchant-admin:
+    build:
+      context: ./merchant-admin
+      dockerfile: Dockerfile
+    ports:
+      - "5174:5174"
+    environment:
+      VITE_API_BASE_URL: http://backend:8000
+    depends_on:
+      - backend
+    volumes:
+      - ./merchant-admin:/app
       - /app/node_modules
 
 volumes:

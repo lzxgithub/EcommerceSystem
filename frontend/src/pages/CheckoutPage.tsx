@@ -1,7 +1,9 @@
-import { useState, FormEvent } from 'react'
+import { useState, FormEvent, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCartStore } from '../store/cartStore'
+import { useAuthStore } from '../store/authStore'
 import { ordersApi } from '../api/orders'
+import { cartApi } from '../api/cart'
 import type { ShippingAddress } from '../types/order'
 
 interface FormErrors {
@@ -17,6 +19,7 @@ export function CheckoutPage() {
   const items = useCartStore((s) => s.items)
   const totalAmount = useCartStore((s) => s.totalAmount)
   const clearCart = useCartStore((s) => s.clearCart)
+  const profile = useAuthStore((s) => s.profile)
 
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -26,6 +29,14 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<FormErrors>({})
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (profile) {
+      if (profile.name) setName(profile.name)
+      if (profile.phone) setPhone(profile.phone)
+      if (profile.address) setAddress(profile.address)
+    }
+  }, [profile])
 
   const validate = (): boolean => {
     const newErrors: FormErrors = {}
@@ -56,6 +67,7 @@ export function CheckoutPage() {
         shipping_address: shippingAddress,
       })
       clearCart()
+      try { await cartApi.clearCart() } catch { /* non-critical */ }
       navigate(`/payment/${order.id}`)
     } catch {
       setServerError('下单失败，请稍后重试')
@@ -69,10 +81,10 @@ export function CheckoutPage() {
       <div className="max-w-3xl mx-auto px-4 py-12 text-center">
         <p className="text-gray-500 text-lg">购物车为空</p>
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/cart')}
           className="mt-4 text-indigo-600 hover:underline text-sm"
         >
-          继续购物
+          返回购物车
         </button>
       </div>
     )
@@ -103,11 +115,11 @@ export function CheckoutPage() {
                     {item.productName}
                   </p>
                   <p className="text-xs text-gray-500 mt-0.5">
-                    ¥{item.price.toFixed(2)} x {item.quantity}
+                    ¥{Number(item.price).toFixed(2)} x {item.quantity}
                   </p>
                 </div>
                 <span className="text-sm font-semibold text-indigo-600">
-                  ¥{(item.price * item.quantity).toFixed(2)}
+                  ¥{(Number(item.price) * item.quantity).toFixed(2)}
                 </span>
               </div>
             ))}
@@ -132,78 +144,56 @@ export function CheckoutPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                收货人
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">收货人</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  errors.name ? 'border-red-400' : 'border-gray-300'
-                }`}
+                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.name ? 'border-red-400' : 'border-gray-300'}`}
               />
               {errors.name && <p className="mt-1 text-xs text-red-500">{errors.name}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                手机号
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">手机号</label>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  errors.phone ? 'border-red-400' : 'border-gray-300'
-                }`}
+                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.phone ? 'border-red-400' : 'border-gray-300'}`}
               />
               {errors.phone && <p className="mt-1 text-xs text-red-500">{errors.phone}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                城市
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">城市</label>
               <input
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  errors.city ? 'border-red-400' : 'border-gray-300'
-                }`}
+                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.city ? 'border-red-400' : 'border-gray-300'}`}
               />
               {errors.city && <p className="mt-1 text-xs text-red-500">{errors.city}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                详细地址
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">详细地址</label>
               <input
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  errors.address ? 'border-red-400' : 'border-gray-300'
-                }`}
+                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.address ? 'border-red-400' : 'border-gray-300'}`}
               />
-              {errors.address && (
-                <p className="mt-1 text-xs text-red-500">{errors.address}</p>
-              )}
+              {errors.address && <p className="mt-1 text-xs text-red-500">{errors.address}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                邮政编码
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">邮政编码</label>
               <input
                 type="text"
                 value={zip}
                 onChange={(e) => setZip(e.target.value)}
-                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                  errors.zip ? 'border-red-400' : 'border-gray-300'
-                }`}
+                className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${errors.zip ? 'border-red-400' : 'border-gray-300'}`}
                 maxLength={6}
               />
               {errors.zip && <p className="mt-1 text-xs text-red-500">{errors.zip}</p>}

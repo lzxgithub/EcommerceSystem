@@ -12,6 +12,8 @@ from domain.auth.schemas import (
     RegisterRequest,
     RegisterResponse,
     TokenResponse,
+    UpdateProfileRequest,
+    UserProfileResponse,
 )
 from domain.auth.service import (
     change_password,
@@ -82,3 +84,32 @@ async def update_password(
 
     await change_password(db, user, data, [(jti, ttl)])
     return {"detail": "Password updated successfully"}
+
+
+@router.get("/profile", response_model=UserProfileResponse)
+async def get_profile(
+    current_user: tuple[User, dict] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user, _ = current_user
+    await db.refresh(user)
+    return user
+
+
+@router.put("/profile", response_model=UserProfileResponse)
+async def update_profile(
+    data: UpdateProfileRequest,
+    current_user: tuple[User, dict] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user, _ = current_user
+    if data.name is not None:
+        user.name = data.name
+    if data.phone is not None:
+        user.phone = data.phone
+    if data.address is not None:
+        user.address = data.address
+    db.add(user)
+    await db.flush()
+    await db.refresh(user)
+    return user

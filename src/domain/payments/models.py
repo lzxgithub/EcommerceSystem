@@ -15,7 +15,8 @@ class Payment(Base):
     order_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("orders.id"), unique=True, nullable=False, index=True
     )
-    stripe_payment_intent_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    payment_method: Mapped[str] = mapped_column(String(20), nullable=False, default="unknown")
+    mock_transaction_id: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     amount: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     created_at: Mapped[datetime] = mapped_column(

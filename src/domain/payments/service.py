@@ -10,16 +10,14 @@ from domain.orders.models import Order
 from domain.payments.models import Payment
 from domain.payments.schemas import (
     ConfirmPaymentResponse,
-    CreatePaymentIntentRequest,
-    PaymentIntentResponse,
-    PaymentStatusResponse,
+    CreatePaymentRequest,
+    PaymentResponse,
 )
-from infrastructure.stripe_client import construct_webhook_event, create_payment_intent, retrieve_payment_intent
 
 
-async def create_intent(
-    db: AsyncSession, user_id: str, data: CreatePaymentIntentRequest
-) -> PaymentIntentResponse:
+async def create_payment(
+    db: AsyncSession, user_id: str, data: CreatePaymentRequest
+) -> PaymentResponse:
     order = await db.scalar(select(Order).where(Order.id == data.order_id))
     if not order:
         raise HTTPException(
@@ -37,43 +35,30 @@ async def create_intent(
             detail={"detail": "Order is not in pending state", "code": "INVALID_ORDER_STATUS"},
         )
 
-    existing_payment = await db.scalar(select(Payment).where(Payment.order_id == data.order_id))
-    if existing_payment:
+    existing = await db.scalar(select(Payment).where(Payment.order_id == data.order_id))
+    if existing:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail={"detail": "Payment intent already exists for this order", "code": "PAYMENT_ALREADY_EXISTS"},
+            detail={"detail": "Payment already exists for this order", "code": "PAYMENT_ALREADY_EXISTS"},
         )
-
-    amount_decimal = Decimal(str(order.total_amount))
-    amount_cents = int(amount_decimal * 100)
-
-    intent = await create_payment_intent(
-        amount_cents=amount_cents,
-        currency=data.currency,
-        metadata={"order_id": str(data.order_id), "user_id": user_id},
-    )
 
     payment = Payment(
         order_id=order.id,
-        stripe_payment_intent_id=intent.id,
-        amount=amount_decimal,
+        payment_method=data.payment_method,
+        mock_transaction_id=str(uuid.uuid4()),
+        amount=Decimal(str(order.total_amount)),
         status="pending",
     )
     db.add(payment)
     await db.flush()
-
-    return PaymentIntentResponse(
-        payment_intent_id=intent.id,
-        client_secret=intent.client_secret,
-        amount=amount_decimal,
-        currency=data.currency,
-    )
+    await db.refresh(payment)
+    return PaymentResponse.model_validate(payment)
 
 
-async def confirm_payment(db: AsyncSession, user_id: str, payment_intent_id: str) -> ConfirmPaymentResponse:
-    payment = await db.scalar(
-        select(Payment).where(Payment.stripe_payment_intent_id == payment_intent_id)
-    )
+async def confirm_payment(
+    db: AsyncSession, user_id: str, payment_id: uuid.UUID
+) -> ConfirmPaymentResponse:
+    payment = await db.scalar(select(Payment).where(Payment.id == payment_id))
     if not payment:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -87,36 +72,17 @@ async def confirm_payment(db: AsyncSession, user_id: str, payment_intent_id: str
             detail={"detail": "Access forbidden", "code": "FORBIDDEN"},
         )
 
-    intent = await retrieve_payment_intent(payment_intent_id)
-
-    if intent.status == "succeeded":
-        payment.status = "succeeded"
-        paid_at = datetime.now(timezone.utc)
-        order.status = "paid"
-        order.paid_at = paid_at
-        db.add(payment)
-        db.add(order)
-        await db.flush()
-        return ConfirmPaymentResponse(status="succeeded", order_id=order.id, paid_at=paid_at)
-
-    if intent.status in ("requires_payment_method", "canceled"):
-        payment.status = "failed"
-        db.add(payment)
-        await db.flush()
-        return ConfirmPaymentResponse(
-            status="failed",
-            order_id=order.id,
-            paid_at=datetime.now(timezone.utc),
-        )
-
-    return ConfirmPaymentResponse(
-        status=intent.status,
-        order_id=order.id,
-        paid_at=datetime.now(timezone.utc),
-    )
+    paid_at = datetime.now(timezone.utc)
+    payment.status = "succeeded"
+    order.status = "paid"
+    order.paid_at = paid_at
+    db.add(payment)
+    db.add(order)
+    await db.flush()
+    return ConfirmPaymentResponse(status="succeeded", order_id=order.id, paid_at=paid_at)
 
 
-async def get_payment_status(db: AsyncSession, order_id: str, user_id: str) -> PaymentStatusResponse:
+async def get_payment_status(db: AsyncSession, order_id: str, user_id: str) -> PaymentResponse:
     order_uuid = uuid.UUID(order_id)
     order = await db.scalar(select(Order).where(Order.id == order_uuid))
     if not order:
@@ -136,40 +102,4 @@ async def get_payment_status(db: AsyncSession, order_id: str, user_id: str) -> P
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"detail": "Payment not found", "code": "PAYMENT_NOT_FOUND"},
         )
-
-    return PaymentStatusResponse.model_validate(payment)
-
-
-async def handle_webhook(db: AsyncSession, payload: bytes, sig_header: str) -> None:
-    try:
-        event = construct_webhook_event(payload, sig_header)
-    except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={"detail": "Invalid webhook signature", "code": "INVALID_SIGNATURE"},
-        )
-
-    if event.type == "payment_intent.succeeded":
-        intent = event.data.object
-        payment = await db.scalar(
-            select(Payment).where(Payment.stripe_payment_intent_id == intent.id)
-        )
-        if payment and payment.status != "succeeded":
-            payment.status = "succeeded"
-            db.add(payment)
-            order = await db.scalar(select(Order).where(Order.id == payment.order_id))
-            if order and order.status == "pending":
-                order.status = "paid"
-                order.paid_at = datetime.now(timezone.utc)
-                db.add(order)
-            await db.flush()
-
-    elif event.type == "payment_intent.payment_failed":
-        intent = event.data.object
-        payment = await db.scalar(
-            select(Payment).where(Payment.stripe_payment_intent_id == intent.id)
-        )
-        if payment and payment.status == "pending":
-            payment.status = "failed"
-            db.add(payment)
-            await db.flush()
+    return PaymentResponse.model_validate(payment)

@@ -49,7 +49,7 @@ export function Header() {
 
           <nav className="flex items-center gap-4 shrink-0">
             <Link
-              to="/checkout"
+              to="/cart"
               className="relative text-gray-600 hover:text-indigo-600 transition-colors"
             >
               <span className="text-sm">购物车</span>
@@ -63,7 +63,13 @@ export function Header() {
             {isAuthenticated ? (
               <>
                 <Link
-                  to="/account/password"
+                  to="/orders"
+                  className="text-sm text-gray-600 hover:text-indigo-600 transition-colors"
+                >
+                  我的订单
+                </Link>
+                <Link
+                  to="/account/profile"
                   className="text-sm text-gray-600 hover:text-indigo-600 transition-colors"
                 >
                   账户

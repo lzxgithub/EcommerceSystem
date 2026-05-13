@@ -5,6 +5,8 @@ import type {
   RegisterRequest,
   User,
   ChangePasswordRequest,
+  UserProfile,
+  UpdateProfileRequest,
 } from '../types/auth'
 
 export const authApi = {
@@ -24,6 +26,16 @@ export const authApi = {
 
   changePassword: async (data: ChangePasswordRequest): Promise<{ message: string }> => {
     const response = await apiClient.put<{ message: string }>('/api/auth/password', data)
+    return response.data
+  },
+
+  getProfile: async (): Promise<UserProfile> => {
+    const response = await apiClient.get<UserProfile>('/api/auth/profile')
+    return response.data
+  },
+
+  updateProfile: async (data: UpdateProfileRequest): Promise<UserProfile> => {
+    const response = await apiClient.put<UserProfile>('/api/auth/profile', data)
     return response.data
   },
 }

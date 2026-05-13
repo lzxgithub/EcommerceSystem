@@ -6,11 +6,11 @@ from pydantic import BaseModel, Field
 
 
 class ShippingAddress(BaseModel):
-    street: str
+    name: str
+    phone: str
+    address: str
     city: str
-    state: str
-    postal_code: str
-    country: str
+    zip: str
 
 
 class OrderItemRequest(BaseModel):
@@ -26,6 +26,7 @@ class CreateOrderRequest(BaseModel):
 class OrderItemResponse(BaseModel):
     id: uuid.UUID
     product_id: uuid.UUID
+    product_name: str | None = None
     quantity: int
     unit_price: Decimal
 

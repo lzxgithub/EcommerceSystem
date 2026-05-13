@@ -10,6 +10,17 @@ from domain.orders.schemas import CreateOrderRequest
 from domain.products.models import Product
 
 
+async def _attach_product_names(db: AsyncSession, order: Order) -> None:
+    """Fetch product names and attach them to order items as a dynamic attribute."""
+    product_ids = [item.product_id for item in order.items]
+    if not product_ids:
+        return
+    result = await db.scalars(select(Product).where(Product.id.in_(product_ids)))
+    name_map = {str(p.id): p.name for p in result.all()}
+    for item in order.items:
+        item.product_name = name_map.get(str(item.product_id))  # type: ignore[attr-defined]
+
+
 async def create_order(db: AsyncSession, user_id: str, data: CreateOrderRequest) -> Order:
     product_ids = [item.product_id for item in data.items]
 
@@ -70,7 +81,25 @@ async def create_order(db: AsyncSession, user_id: str, data: CreateOrderRequest)
 
     await db.flush()
     await db.refresh(order)
+
+    # Attach product names from already-loaded locked_products
+    for item in order.items:
+        p = locked_products.get(str(item.product_id))
+        item.product_name = p.name if p else None  # type: ignore[attr-defined]
+
     return order
+
+
+async def list_orders(db: AsyncSession, user_id: str) -> list[Order]:
+    result = await db.scalars(
+        select(Order)
+        .where(Order.user_id == uuid.UUID(user_id))
+        .order_by(Order.created_at.desc())
+    )
+    orders = list(result.all())
+    for order in orders:
+        await _attach_product_names(db, order)
+    return orders
 
 
 async def get_order(db: AsyncSession, order_id: str, user_id: str) -> Order:
@@ -85,4 +114,5 @@ async def get_order(db: AsyncSession, order_id: str, user_id: str) -> Order:
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"detail": "Access forbidden", "code": "FORBIDDEN"},
         )
+    await _attach_product_names(db, order)
     return order
