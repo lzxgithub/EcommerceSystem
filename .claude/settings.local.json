@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose *)",
+      "Bash(pip --version)",
+      "Bash(pip install *)",
+      "Bash(uvicorn main:app --host 0.0.0.0 --port 8000 --reload)",
+      "Bash(curl -s http://localhost:8000/health)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5173)",
+      "Bash(curl *)",
+      "Bash(python *)",
+      "Bash(sc query *)",
+      "Bash(pg_ctl --version)",
+      "Bash(psql --version)",
+      "Bash(docker info *)",
+      "Bash(docker context ls *)",
+      "Bash(docker context *)",
+      "Bash(docker pull *)",
+      "Bash(wait)",
+      "Bash(docker exec test-postgres-1 *)",
+      "Bash(pkill -f \"uvicorn main:app\")",
+      "Bash(taskkill /F /IM python.exe)",
+      "Bash(taskkill //F //IM python.exe)"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls \"F:\\\\\\\\terry\\\\\\\\workspace\\\\\\\\ai-code\\\\\\\\code\\\\\\\\test\\\\\\\\context\\\\\\\\\")",
+      "Bash(dir \"F:\\\\terry\\\\workspace\\\\ai-code\\\\code\\\\test\\\\context\")",
+      "Bash(pip install *)",
+      "Bash(mkdir -p \"F:/terry/workspace/ai-code/code/test/docs/prd\")",
+      "Bash(mkdir -p \"F:/terry/workspace/ai-code/code/test/docs/design\")"
+    ]
+  }
+}
